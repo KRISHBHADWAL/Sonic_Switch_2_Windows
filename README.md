@@ -1,9 +1,53 @@
 <!--
 # SPDX-FileCopyrightText: Copyright 2025 Eden Emulator Project
 # SPDX-License-Identifier: GPL-3.0-or-later
-
 # SPDX-License-Identifier: GPL-2.0-or-later
 -->
+
+<p align="center"><img src="dist/branding/chocolate-brownie.svg" width="720" alt="Chocolate Brownie"></p>
+
+# Chocolate Brownie
+
+**Experimental Nintendo Switch 2 emulation for Windows x64.**
+
+Chocolate Brownie is an independent fork of [Lichii by zortos293](https://github.com/zortos293/Lichii), built on the work of Lichii, Eglantine, Eden, yuzu and Sudachi. Our focus is Windows compatibility, correctness, stability and performance. We are not affiliated with Nintendo or endorsed by upstream.
+
+[![Windows CI](https://github.com/KRISHBHADWAL/Sonic_Switch_2_Windows/actions/workflows/sonic-windows.yml/badge.svg?branch=sonic-switch-2)](https://github.com/KRISHBHADWAL/Sonic_Switch_2_Windows/actions/workflows/sonic-windows.yml)
+
+## Status
+
+The initial Windows compilation and automated regression tests passed on [build #1](https://github.com/KRISHBHADWAL/Sonic_Switch_2_Windows/actions/runs/48902086582). Gameplay, performance and portable distribution remain unvalidated. No stable release is claimed.
+
+## Development branches
+
+| Branch | Purpose |
+| --- | --- |
+| `chocolate-brownie` | Validated production baseline |
+| `sonic-switch-2` | Development, upstream integration and Windows CI |
+| [upstream nx2](https://github.com/zortos293/Lichii/tree/nx2) | Original Lichii development |
+
+Review upstream changes daily; integrate selectively into Sonic, test, then promote validated changes to production. See the [Windows roadmap](docs/SONIC_WINDOWS_PRODUCTION.md).
+
+## Windows setup
+
+See [build instructions](docs/Build.md) and [user documentation](docs/user/README.md). Internal executable and profile names remain inherited for now: `lichii.exe` and `%APPDATA%\\lichii`. Back up saves before testing. Games, firmware and keys are not distributed. Use only material you are legally permitted to use.
+
+## Credits and support
+
+Full credit to **[zortos293](https://github.com/zortos293)** and the [Lichii contributors](https://github.com/zortos293/Lichii/graphs/contributors) for the upstream emulator and Switch 2 development. We also acknowledge Camille LaVey (original Eglantine developer), Eden, yuzu, Sudachi and their contributors, and YOB (yobslab) for the original Lichii artwork. Original artwork and source attribution remain preserved.
+
+Support the original project via its [official repository and donation information](https://github.com/zortos293/Lichii). Upstream compatibility reports are available at [lichii.zortos.me](https://lichii.zortos.me); they do not establish Chocolate Brownie compatibility.
+
+## License
+
+See [LICENSE.txt](LICENSE.txt) and individual source files for applicable license terms. Existing copyright, SPDX and third-party notices remain in force.
+
+## Upstream documentation
+
+The following original README is retained for attribution, migration guidance and historical context. Its release links, reporting features and donation addresses refer to Lichii, not Chocolate Brownie.
+
+<details>
+<summary>Original Lichii README</summary>
 
 <h2 align="center">⚠️ Lichii has no official website ⚠️</h2>
 
@@ -105,3 +149,6 @@ Send each coin on its matching network. Coins sent on the wrong network can't be
 Lichii inherits the work of the Eglantine, Eden, yuzu and Sudachi projects and their contributors, including Eglantine's original developer Camille LaVey. Upstream attribution and third-party license obligations continue to apply.
 
 See [LICENSE.txt](LICENSE.txt) and the source files for applicable license terms.
+
+
+</details>
