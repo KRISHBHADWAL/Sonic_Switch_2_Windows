@@ -15,6 +15,17 @@
 #include <tuple>
 #include <utility>
 #include <QSysInfo>
+#include <QFile>
+#include <QDialog>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QLabel>
+#include <QLineEdit>
+#include <QComboBox>
+#include <QTimer>
+#include <QScrollBar>
+#include <QPointer>
 #include <boost/algorithm/string/split.hpp>
 #include "common/fs/path_util.h"
 #include "common/settings.h"
@@ -2253,6 +2264,101 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_SDMC_Folder, &MainWindow::OnOpenSDMCFolder);
     connect_menu(ui->action_Mod_Folder, &MainWindow::OnOpenModFolder);
     connect_menu(ui->action_Log_Folder, &MainWindow::OnOpenLogFolder);
+#ifdef _WIN32
+    auto* diagnostics_action = ui->menu_Tools->addAction(tr("Chocolate Brownie Diagnostics"));
+    connect(diagnostics_action, &QAction::triggered, this, [this] {
+        auto* dialog = new QDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->setWindowTitle(tr("Chocolate Brownie — Diagnostics"));
+        dialog->resize(960, 620);
+        auto* layout = new QVBoxLayout(dialog);
+        auto* notice = new QLabel(tr("Local log only. Review personal paths and game details before sharing."), dialog);
+        notice->setWordWrap(true);
+        layout->addWidget(notice);
+        auto* controls = new QHBoxLayout;
+        auto* search = new QLineEdit(dialog);
+        search->setPlaceholderText(tr("Search log messages"));
+        auto* severity = new QComboBox(dialog);
+        severity->addItems({tr("All levels"), QStringLiteral("Warning"), QStringLiteral("Error"),
+                            QStringLiteral("Critical")});
+        auto* refresh = new QPushButton(tr("Refresh"), dialog);
+        auto* folder = new QPushButton(tr("Open log folder"), dialog);
+        controls->addWidget(search);
+        controls->addWidget(severity);
+        controls->addWidget(refresh);
+        controls->addWidget(folder);
+        layout->addLayout(controls);
+        auto* status = new QLabel(dialog);
+        status->setWordWrap(true);
+        layout->addWidget(status);
+        auto* output = new QPlainTextEdit(dialog);
+        output->setReadOnly(true);
+        output->setLineWrapMode(QPlainTextEdit::NoWrap);
+        layout->addWidget(output);
+        const auto update = [search, severity, status, output] {
+            constexpr qint64 max_bytes = 256 * 1024;
+            const auto path = Common::Log::FilePath();
+            if (path.empty()) {
+                status->setText(QObject::tr("No active log file."));
+                output->clear();
+                return;
+            }
+            QFile file(QString::fromStdWString(path.wstring()));
+            if (!file.open(QIODevice::ReadOnly)) {
+                status->setText(QObject::tr("Cannot read the active log: %1").arg(file.errorString()));
+                output->clear();
+                return;
+            }
+            const auto size = file.size();
+            if (size > max_bytes) {
+                if (!file.seek(size - max_bytes)) {
+                    status->setText(QObject::tr("Cannot seek in the active log."));
+                    output->clear();
+                    return;
+                }
+            }
+            auto bytes = file.read(max_bytes);
+            if (size > max_bytes) {
+                const auto newline = bytes.indexOf('\n');
+                if (newline >= 0)
+                    bytes.remove(0, newline + 1);
+            }
+            QStringList visible;
+            const auto lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
+            const auto level = severity->currentIndex();
+            const auto needle = search->text();
+            for (const auto& line : lines) {
+                if (level != 0 && !line.contains(QStringLiteral("<") + severity->currentText() +
+                                                  QStringLiteral(">")))
+                    continue;
+                if (!needle.isEmpty() && !line.contains(needle, Qt::CaseInsensitive))
+                    continue;
+                visible.append(line);
+            }
+            const auto text = visible.join(QLatin1Char('\n'));
+            if (output->toPlainText() != text) {
+                const bool at_end = output->verticalScrollBar()->value() ==
+                                    output->verticalScrollBar()->maximum();
+                const int old_position = output->verticalScrollBar()->value();
+                output->setPlainText(text);
+                output->verticalScrollBar()->setValue(at_end ? output->verticalScrollBar()->maximum()
+                                                              : old_position);
+            }
+            status->setText(QObject::tr("Showing %1 lines from the latest 256 KiB (or less).")
+                                .arg(visible.size()));
+        };
+        connect(refresh, &QPushButton::clicked, dialog, update);
+        connect(search, &QLineEdit::textChanged, dialog, update);
+        connect(severity, &QComboBox::currentIndexChanged, dialog, update);
+        connect(folder, &QPushButton::clicked, this, &MainWindow::OnOpenLogFolder);
+        auto* timer = new QTimer(dialog);
+        connect(timer, &QTimer::timeout, dialog, update);
+        timer->start(2000);
+        update();
+        dialog->show();
+    });
+#endif
+
 
     connect_menu(ui->action_Verify_installed_contents, &MainWindow::OnVerifyInstalledContents);
     connect_menu(ui->action_Firmware_From_Folder, &MainWindow::OnInstallFirmware);
