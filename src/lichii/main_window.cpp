@@ -16,6 +16,10 @@
 #include <utility>
 #include <QSysInfo>
 #include <QFile>
+#include <QDateTime>
+#include <QTemporaryFile>
+#include <QDir>
+#include <memory>
 #include <QDialog>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -2916,6 +2920,115 @@ bool MainWindow::ConfirmLowRamBoot(const QString& filename,
     return box.clickedButton() == continue_button;
 }
 
+#ifdef _WIN32
+namespace {
+// Copy the existing, privacy-filtered file log incrementally; never enable extra guest tracing.
+class GameplayTextLog final : public QObject {
+public:
+    explicit GameplayTextLog(QObject* parent) : QObject(parent) {
+        timer.setInterval(1000);
+        connect(&timer, &QTimer::timeout, this, [this] { Capture(); });
+    }
+
+    void Begin() {
+        End("superseded");
+        Common::Log::Flush();
+        const auto path = Common::Log::FilePath();
+        if (path.empty())
+            return;
+        source.setFileName(QString::fromStdWString(path.wstring()));
+        if (!source.open(QIODevice::ReadOnly))
+            return;
+        offset = source.size();
+        QDir directory(QString::fromStdWString(path.parent_path().wstring()));
+        if (!directory.mkpath(QStringLiteral("gameplay"))) {
+            source.close();
+            return;
+        }
+        const auto pattern = directory.filePath(QStringLiteral("gameplay/session-") +
+            QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")) +
+            QStringLiteral("-XXXXXX.txt"));
+        destination = std::make_unique<QTemporaryFile>(pattern);
+        destination->setAutoRemove(false);
+        if (!destination->open()) {
+            destination.reset();
+            source.close();
+            return;
+        }
+        destination->write("Chocolate Brownie gameplay diagnostic log\n"
+                           "Local only. Review for personal paths and game details before sharing.\n"
+                           "Session started (UTC): ");
+        destination->write(QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toUtf8());
+        destination->write("\n");
+        destination->flush();
+        timer.start();
+    }
+
+    void Capture() {
+        if (!destination)
+            return;
+        constexpr qint64 limit = 100LL * 1024 * 1024;
+        constexpr qint64 chunk = 256 * 1024;
+        if (source.size() < offset || !source.seek(offset)) {
+            EndWithoutCapture("source log unavailable or truncated");
+            return;
+        }
+        // Bound each timer callback to avoid blocking the GUI on a log flood.
+        const auto remaining = limit - destination->size();
+        if (remaining <= 0) {
+            EndWithoutCapture("size limit reached");
+            return;
+        }
+        const auto bytes = source.read((std::min)(chunk, remaining));
+        if (destination->write(bytes) != bytes.size() || !destination->flush()) {
+            EndWithoutCapture("write failed");
+            return;
+        }
+        offset += bytes.size();
+    }
+
+    void End(const char* reason) {
+        if (!destination)
+            return;
+        Common::Log::Flush();
+        // Drain pending output in bounded chunks, including the final shutdown messages.
+        while (destination && offset < source.size()) {
+            const auto previous = offset;
+            Capture();
+            if (offset == previous)
+                break;
+        }
+        EndWithoutCapture(reason);
+    }
+
+private:
+    void EndWithoutCapture(const char* reason) {
+        timer.stop();
+        if (destination) {
+            destination->write("\nSession ended: ");
+            destination->write(reason);
+            destination->write("\n");
+            destination->flush();
+            destination.reset();
+        }
+        source.close();
+    }
+
+    QTimer timer;
+    QFile source;
+    std::unique_ptr<QTemporaryFile> destination;
+    qint64 offset = 0;
+};
+
+GameplayTextLog* SessionLog(QObject* owner) {
+    static QPointer<GameplayTextLog> log;
+    if (!log)
+        log = new GameplayTextLog(owner);
+    return log.data();
+}
+} // namespace
+#endif
+
 void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletParameters params,
                           StartGameType type) {
     if (shutdown_game_in_progress) {
@@ -2978,6 +3091,10 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         boot_in_progress = false;
         LOG_INFO(Frontend, "Launch finished: elapsed_ms={} running={}", boot_timer.elapsed(),
                  emulation_running);
+#ifdef _WIN32
+        if (!emulation_running)
+            SessionLog(this)->End("launch did not reach gameplay");
+#endif
         if (!emulation_running && !close_pending) {
             game_list->SetScanEnabled(true);
             game_list->PopulateAsync(UISettings::values.game_dirs);
@@ -2995,6 +3112,10 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     if (close_pending) {
         return;
     }
+#ifdef _WIN32
+    if (!emulation_running)
+        SessionLog(this)->Begin();
+#endif
     LOG_INFO(Frontend, "Lichii starting...");
     report_session.reset();
     game_list->SetReportableProgramId(0);
@@ -3645,6 +3766,9 @@ void MainWindow::OnEmulationStopped() {
     QtCommon::system->HIDCore().ReloadInputDevices();
     UpdateStatusButtons();
     LOG_INFO(Frontend, "Emulation cleanup completed");
+#ifdef _WIN32
+    SessionLog(this)->End("emulation stopped");
+#endif
     if (close_pending) {
         QTimer::singleShot(0, this, &QWidget::close);
     } else if (!boot_in_progress) {
