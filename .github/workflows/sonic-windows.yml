@@ -4,7 +4,7 @@ on:
   push:
     branches: [sonic-switch-2]
   pull_request:
-    branches: [sonic-switch-2]
+    branches: [sonic-switch-2, chocolate-brownie]
   workflow_dispatch:
 
 permissions:
@@ -161,7 +161,7 @@ jobs:
             -DLICHII_ROOM_STANDALONE=OFF \
             -DLICHII_USE_BUNDLED_QT=OFF \
             -DLICHII_USE_BUNDLED_SDL3=ON \
-            -DENABLE_UPDATE_CHECKER=ON \
+            -DENABLE_UPDATE_CHECKER=OFF \
             -DUSE_DISCORD_PRESENCE=OFF \
             -DUSE_CCACHE=ON
 
@@ -206,7 +206,7 @@ jobs:
       # Antivirus heuristics count an unsigned program without file metadata against it.
       - name: Check the shipped programs carry a version resource
         run: |
-          for exe in lichii eden-cli lichii-updater; do
+          for exe in lichii eden-cli; do
             if ! grep -q 'Type: VERSIONINFO' <<< "$("$LLVM_ROOT/bin/llvm-readobj" --coff-resources "build/bin/$exe.exe")"; then
               echo "::error::$exe.exe has no version resource"
               exit 1
@@ -215,6 +215,27 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure --no-tests=error --parallel "$NUMBER_OF_PROCESSORS"
+
+      - name: Stage experimental Windows package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item build/bin/* package/ -Recurse -Force
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --compiler-runtime --no-translations package/lichii.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Qt deployment failed' }
+          Copy-Item LICENSE.txt package/
+          Copy-Item README.md package/
+          Remove-Item package/lichii-updater.exe -ErrorAction SilentlyContinue
+          Get-ChildItem package -Recurse -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $($_.Path.Substring((Resolve-Path package).Path.Length + 1))" } | Set-Content package/SHA256SUMS.txt
+
+      - name: Upload experimental Windows package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chocolate-brownie-windows-x64-${{ github.sha }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Save dependencies and compiler objects
         if: github.ref == 'refs/heads/sonic-switch-2' && !cancelled()
