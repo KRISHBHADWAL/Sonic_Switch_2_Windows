@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QMenu>
 #include <QPainter>
+#include <QPen>
 #include <QToolButton>
 
 #include "lichii/game/search_field.h"
@@ -127,12 +128,13 @@ void GameListSearchField::paintEvent(QPaintEvent* event) {
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(hasFocus() ? Spotlight::Color::Accent() : Spotlight::Color::Stroke());
-        painter.setBrush(Spotlight::Color::Control());
-        const qreal radius = height() / 2.0;
-        painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
-        auto ink = Spotlight::Color::Text();
-        ink.setAlphaF(0.72f);
+        using namespace Spotlight::Color;
+        const qreal inset = hasFocus() ? 1.0 : 0.5;
+        painter.setPen(QPen(hasFocus() ? Accent() : Stroke(), 2 * inset));
+        painter.setBrush(hasFocus() ? AccentSoft() : Control());
+        const qreal radius = height() / 2.0 - inset;
+        painter.drawRoundedRect(QRectF(rect()).adjusted(inset, inset, -inset, -inset), radius, radius);
+        const auto ink = hasFocus() ? Accent() : TextSoft();
         const bool tv_size = height() >= 54;
         const qreal scale = tv_size ? height() / 60.0 : 1.0;
         const int icon_size = tv_size ? qRound(23.0 * scale) : 16;

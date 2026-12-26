@@ -22,7 +22,7 @@ namespace {
 
 using std::numbers::pi;
 
-constexpr QColor StageColor(0x0b, 0x0c, 0x10);
+constexpr QColor StageColor(0x15, 0x11, 0x0f);
 constexpr double Settled = 0.16;
 constexpr double LandingLead = 0.04;
 constexpr double ReducedHold = 0.8;
@@ -64,7 +64,7 @@ QPointF Rotated(double x, double y, double angle) {
     return {x * std::cos(angle) - y * std::sin(angle), x * std::sin(angle) + y * std::cos(angle)};
 }
 
-/// A point on the lychee, from its center and in its heights.
+/// A point on the mark, from its center and in its heights.
 QPointF OnMark(const BootMotion::MarkPose& mark, QPointF point) {
     return mark.center + Rotated(point.x() * mark.height * (1 + mark.stretch),
                                  point.y() * mark.height * (1 - 0.9 * mark.stretch), mark.angle);
@@ -83,11 +83,12 @@ Plan::Plan(Stage stage_) : stage(std::move(stage_)) {
     orbit_x = wide ? mark_height * 1.22 : width * 0.56;
     orbit_y = orbit_x * (wide ? 0.3 : 0.42);
     orbit_tilt = wide ? -0.26 : -0.49;
-    word_size = wide ? std::min(height * 0.125, width * 0.1) : mark_height * 0.26;
+    // Leave room for the full name on portrait and ultrawide displays.
+    word_size = std::min(mark_height * 0.17, width * 0.088);
 
     const int count = std::min(stage.tiles, MaxTiles);
     pace = count > 0 ? 0.6 : 1;
-    // A few games circle the lychee once more in the time a whole library takes to stream in.
+    // A few games circle the mark once more in the time a whole library takes to stream in.
     const bool lap = count < 4;
     const double gap = count > 1 ? (lap ? 0.45 : 2.6) / (count - 1) : 0;
     const double crowd = count > 14 ? std::pow(14.0 / count, 0.42) : 1;
@@ -138,7 +139,7 @@ double Plan::Travel(double t) const {
     return 1 - Ease(t, land - 0.2 / pace, land);
 }
 
-/// The lychee before it leaves: it hops in, takes each game with a gulp and drifts.
+/// The mark before it leaves: it hops in, takes each game with a gulp and drifts.
 MarkPose Plan::Rest(double t) const {
     MarkPose mark{center, mark_height, 0, 0, Segment(t * pace, 0, 0.1)};
     mark.center.ry() += Spring(stage.size.height() * 0.42, 0, 9.5, 0.62, t * pace) +
@@ -198,7 +199,7 @@ MarkPose Plan::Mark(double t) const {
     return mark;
 }
 
-/// A tile before the release: around the lychee on a tilted orbit, then in behind its skin.
+/// A tile before the release: around the mark on a tilted orbit, then behind its top face.
 TilePose Plan::Flow(int index, double t) const {
     const Track& track = tracks[index];
     const double width = stage.size.width();
@@ -307,11 +308,11 @@ WordPose Plan::Word(double t) const {
 }
 
 double Plan::LetterDrop(int letter, double t) const {
-    return Spring(0.6, 0, 13, 0.62, (t - word) * pace - 0.045 * letter);
+    return Spring(0.6, 0, 13, 0.62, (t - word) * pace - 0.016 * letter);
 }
 
 double Plan::LetterShow(int letter, double t) const {
-    const double show = Segment((t - word) * pace - 0.045 * letter, 0, 0.12);
+    const double show = Segment((t - word) * pace - 0.016 * letter, 0, 0.12);
     return stage.dock_mark.isNull() ? show * (1 - Ease(t, release + 0.1 / pace, land - 0.3 / pace))
                                     : show;
 }
@@ -320,66 +321,22 @@ double Plan::LetterShow(int letter, double t) const {
 
 namespace {
 
-/// The peeled half of the lychee, in the pixels of its 1254 pixel wide artwork.
-QPainterPath PeeledHalf() {
-    QPainterPath path(QPointF(238, 700));
-    path.cubicTo(250, 600, 300, 480, 420, 405);
-    path.cubicTo(520, 340, 690, 325, 790, 385);
-    path.cubicTo(850, 420, 890, 470, 897, 515);
-    path.cubicTo(890, 600, 800, 690, 690, 735);
-    path.cubicTo(560, 790, 420, 812, 340, 808);
-    path.cubicTo(270, 800, 238, 760, 238, 700);
-    path.closeSubpath();
-    return path;
-}
-
-/// The mark with its peeled half turned to glass: clearest in the middle, with its highlights.
+/// Let the orbiting covers show through the brownie without dimming its gold rim.
+/// The top face uses the 300-unit view box of the exported mark.
 QImage MakeGlass(const QImage& mark) {
-    const double scale = mark.width() / 1254.0;
-    QImage half(mark.size(), QImage::Format_ARGB32_Premultiplied);
-    half.fill(Qt::black);
-    QPainter painter(&half);
-    painter.setRenderHint(QPainter::Antialiasing);
-    painter.scale(scale, scale);
-    painter.fillPath(PeeledHalf(), Qt::white);
-    painter.end();
-    const auto blurred = [scale](const QImage& image, double radius) {
-        return image
-            .scaled((image.size() / (radius * scale)).expandedTo({1, 1}), Qt::IgnoreAspectRatio,
-                    Qt::SmoothTransformation)
-            .scaled(image.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    };
-    const QImage soft = blurred(half, 24);
-    // The artwork is grainy, which would speckle the edges of its highlights.
-    QImage highlights(mark.size(), QImage::Format_Grayscale8);
-    for (int y = 0; y < mark.height(); ++y) {
-        const auto* pixels = reinterpret_cast<const QRgb*>(mark.constScanLine(y));
-        std::transform(pixels, pixels + mark.width(), highlights.scanLine(y), [](QRgb pixel) {
-            const int white = std::min({qRed(pixel), qGreen(pixel), qBlue(pixel)});
-            return static_cast<uchar>(qRound(255 * Segment(white, 236, 251)));
-        });
-    }
-    highlights = blurred(blurred(highlights, 4), 7).convertToFormat(QImage::Format_Grayscale8);
     QImage glass = mark;
-    for (int y = 0; y < glass.height(); ++y) {
-        auto* pixels = reinterpret_cast<QRgb*>(glass.scanLine(y));
-        const auto* half_line = reinterpret_cast<const QRgb*>(half.constScanLine(y));
-        const auto* soft_line = reinterpret_cast<const QRgb*>(soft.constScanLine(y));
-        const uchar* highlight_line = highlights.constScanLine(y);
-        for (int x = 0; x < glass.width(); ++x) {
-            const double inside = qRed(half_line[x]) / 255.0;
-            if (inside <= 0) {
-                continue;
-            }
-            const QRgb pixel = pixels[x];
-            const double middle = std::clamp((qRed(soft_line[x]) / 255.0 - 0.5) * 2, 0.0, 1.0);
-            const double highlight = Ease(highlight_line[x] / 255.0, 0.2, 0.85);
-            const double skin = std::max(std::lerp(0.8, 0.26, middle), highlight * 0.92);
-            const double keep = 1 - (1 - skin) * inside;
-            pixels[x] = qRgba(qRound(qRed(pixel) * keep), qRound(qGreen(pixel) * keep),
-                              qRound(qBlue(pixel) * keep), qRound(qAlpha(pixel) * keep));
-        }
-    }
+    QPainter painter(&glass);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.scale(mark.width() / 300.0, mark.height() / 300.0);
+    painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+    QPainterPath top;
+    top.moveTo(45, 105);
+    top.lineTo(150, 45);
+    top.lineTo(255, 105);
+    top.lineTo(150, 165);
+    top.closeSubpath();
+    painter.fillPath(top, QColor(0, 0, 0, 155));
+    painter.end();
     return glass;
 }
 
@@ -421,11 +378,6 @@ QPixmap MakeTile(const QPixmap& artwork) {
     painter.setBrush(square);
     painter.drawRoundedRect(tile.rect(), Side * 0.103, Side * 0.103);
     return tile;
-}
-
-const QString& BrandName() {
-    static const QString name = QStringLiteral("Lichii");
-    return name;
 }
 
 } // namespace
@@ -556,7 +508,7 @@ void BigPictureBootOverlay::PrepareLanding() {
     landing_ready = true;
     landing = CaptureLanding();
     if (IsRunning()) {
-        // The lychee holds its crouch for as long as this took instead of skipping ahead.
+        // The mark holds its crouch for as long as this took instead of skipping ahead.
         start_time = current;
         elapsed.restart();
     }
@@ -689,7 +641,12 @@ void BigPictureBootOverlay::DrawWord(QPainter& painter, double t, double opacity
     painter.translate(pose.center);
     painter.scale(pose.size / DrawnSize, pose.size / DrawnSize);
     painter.setFont(font);
-    painter.setPen(Qt::white);
+    const double reveal = plan.Home(t);
+    const QColor start(0xff, 0xd4, 0x9a);
+    const QColor end = Color::AccentLight();
+    painter.setPen(QColor(qRound(std::lerp(start.red(), end.red(), reveal)),
+                          qRound(std::lerp(start.green(), end.green(), reveal)),
+                          qRound(std::lerp(start.blue(), end.blue(), reveal))));
     for (int i = 0; i < BrandName().size(); ++i) {
         const double show = opacity * plan.LetterShow(i, t);
         if (show > 0) {

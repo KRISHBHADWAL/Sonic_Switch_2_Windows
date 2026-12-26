@@ -21,8 +21,8 @@ namespace {
 bool light_theme = false;
 int background_tone = 0;
 
-// At the highest tone Dark lifts its surfaces by 32 levels (#0b0c10 to #2b2c30) and Light lowers
-// them by 24 (#f6f4f8 to #dedce0); text ink closes 35% of its gap to full strength there. At the
+// At the highest tone Dark lifts its surfaces by 32 levels (#15110f to #35312f) and Light lowers
+// them by 24 (#faf6ef to #e2ded7); text ink closes 35% of its gap to full strength there. At the
 // lowest tone every surface keeps 40% of its distance to black (Dark) or white (Light), so raised
 // surfaces, menus and the settings deepen as far as the window does and keep their steps.
 constexpr int DarkLift = 32;
@@ -119,10 +119,10 @@ QString ResolveStyleSheet(QString sheet) {
         {"accentLight", AccentLight()}, {"onAccent", OnAccent()}, {"destructive", Destructive()},
         {"ink", Text()}, {"warning", Warning()}, {"warningText", WarningText()},
         {"info", Info()}, {"success", Success()},
-        {"primaryHover", Pick(0xff5c7a, 0x8a1945)}, {"primaryDown", Pick(0xff7d95, 0x74143a)},
-        {"progressFill", Pick(0xff6b95, 0xf3b9cd)}, {"disabledThumb", Pick(0x6b6d73, 0x9d97a5)},
-        {"inputSection", Surface(0x232629, 0xece8ef)},
-        {"inputSectionRaised", Surface(0x31363b, 0xe2dde6)},
+        {"primaryHover", Pick(0xffce95, 0x743510)}, {"primaryDown", Pick(0xea9c51, 0x602a0a)},
+        {"progressFill", Pick(0xffb970, 0xe9b585)}, {"disabledThumb", Pick(0x6b6d73, 0x9d97a5)},
+        {"inputSection", Surface(0x2b221d, 0xf0e7dc)},
+        {"inputSectionRaised", Surface(0x3c3029, 0xe6d9c9)},
         {"inputStroke", Pick(0x76797c, 0x7b7381)},
         {"inputStrokeSubtle", Pick(0x54575b, 0x9a92a1)},
         {"recordingStroke", Pick(0x929192, 0x6e6577)},

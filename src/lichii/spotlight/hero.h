@@ -28,13 +28,14 @@ public:
     explicit Hero(QWidget* parent = nullptr);
     void SetGame(const QString& name, Lichii::LibraryPlatform platform, u64 seconds,
                  u64 program_id, const QString& game_version);
-    void SetEmpty(bool has_library, bool filtered);
+    void SetEmpty(bool has_library, bool no_results, bool filtered = false);
     void SetFormFactor(BigPictureFormFactor factor, qreal tv_scale = 1.0);
 
 signals:
     void PlayRequested();
     void MenuRequested(const QPoint& position);
     void AddDirectoryRequested();
+    void ClearFiltersRequested();
     /// The user dragged the bottom edge; height is the banner height the drag asks for.
     void HeightDragged(int height);
     void HeightReset();
@@ -57,6 +58,7 @@ private:
     PillButton* play;
     CircleButton* menu;
     PillButton* add;
+    PillButton* clear_filters;
     QWidget* grip;
     QHBoxLayout* metadata_row = nullptr;
     QHBoxLayout* buttons_row = nullptr;

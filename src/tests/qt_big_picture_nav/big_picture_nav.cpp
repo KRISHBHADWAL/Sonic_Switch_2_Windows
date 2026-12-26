@@ -565,6 +565,25 @@ private slots:
         SetBigPictureActive(false);
     }
 
+    void emptyLibraryActions() {
+        Hero hero;
+        QSignalSpy reset(&hero, &Hero::ClearFiltersRequested);
+        Show(hero, {800, 300});
+        QVERIFY(Button(hero, u"Add game folder"));
+        QVERIFY(!Button(hero, u"Clear filters"));
+        hero.SetEmpty(true, true, true);
+        auto* clear = Button(hero, u"Clear filters");
+        QVERIFY(clear);
+        QVERIFY(!Button(hero, u"Add game folder"));
+        clear->click();
+        QCOMPARE(reset.count(), 1);
+        hero.SetEmpty(true, true, false);
+        QVERIFY(!Button(hero, u"Clear filters"));
+        hero.SetGame(Titles.first(), Lichii::LibraryPlatform::Switch2, 0, 0, {});
+        QVERIFY(Button(hero, u"Play"));
+        QVERIFY(!Button(hero, u"Clear filters"));
+    }
+
     void formFactors() {
         QCOMPARE(FormFactorForSize({1920, 1080}), Factor::TV);
         QCOMPARE(FormFactorForSize({2560, 1440}), Factor::TV);
@@ -876,6 +895,10 @@ private slots:
         QVERIFY(!home.trigger.isVisible());
         QVERIFY(home.top.rect().contains(home.top.BrandMarkRectIn(&home.top)));
         QVERIFY(home.top.rect().contains(home.top.BrandWordmarkRectIn(&home.top)));
+        auto* brand = home.top.findChild<QLabel*>(u"brownieWordmark"_s);
+        QVERIFY(brand && brand->isVisible());
+        QCOMPARE(brand->accessibleName(), BrandName());
+        QVERIFY(brand->width() >= brand->minimumSizeHint().width());
         auto* top_platforms = home.top.findChild<SegmentedControl*>();
         QVERIFY(top_platforms && top_platforms->isVisible());
         QVERIFY(home.top.rect().contains(top_platforms->geometry()));

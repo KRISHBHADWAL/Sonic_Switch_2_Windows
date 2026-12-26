@@ -24,7 +24,7 @@ target_compile_features(qt_big_picture_boot_tests PRIVATE cxx_std_20)
 target_compile_definitions(qt_big_picture_boot_tests PRIVATE
     QT_NO_CAST_FROM_ASCII
     QT_NO_CAST_TO_ASCII
-    LICHII_MARK_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../../dist/branding/lichii_icon.png"
+    LICHII_MARK_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../../dist/branding/chocolate-brownie.png"
 )
 if(NOT MSVC)
     target_compile_options(qt_big_picture_boot_tests PRIVATE -Wall -Wextra -Werror)

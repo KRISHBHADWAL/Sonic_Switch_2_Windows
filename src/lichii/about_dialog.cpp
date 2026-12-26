@@ -146,7 +146,7 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     const auto lichii_build_version = override_build.empty() ? lichii_build : override_build;
 
     setObjectName(QStringLiteral("AboutDialog"));
-    setWindowTitle(tr("About Lichii"));
+    setWindowTitle(tr("About Chocolate Brownie"));
     const Spotlight::ToolsDialogLayout look(this);
     if (look.active) {
         SetIcon(u"info", Spotlight::Color::Accent());
@@ -162,14 +162,13 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     auto* identity_row = new QHBoxLayout;
     identity_row->setSpacing(16);
     auto* logo = new QLabel(this);
-    logo->setPixmap(QIcon::fromTheme(QStringLiteral("io.github.zortos293.lichii"),
-                                     QIcon(QStringLiteral(":/img/lichii.ico")))
+    logo->setPixmap(QIcon(QStringLiteral(":/img/lichii.ico"))
                         .pixmap(look.active ? look.Px(52, 36, 40) : 66));
     identity_row->addWidget(logo);
     auto* identity = new QVBoxLayout;
     identity->setSpacing(4);
     const auto label = QString::fromUtf8(Common::g_build_label);
-    auto* name = new QLabel(label.isEmpty() ? QStringLiteral("Lichii") : label, this);
+    auto* name = new QLabel(Spotlight::BrandName(), this);
     name->setFont(Spotlight::DisplayFont(look.active ? look.Px(25, 17, 18)
                                                      : label.isEmpty() ? 34 : 19));
     name->setWordWrap(true);
@@ -200,9 +199,9 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     const auto copy = Spotlight::Font(look.active ? look.Px(21, 14, 15) : 13, 400);
     const auto ink = look.active ? Spotlight::Color::TextSoft() : Spotlight::Color::TextSecondary();
     auto* about = AboutLabel(this, QStringLiteral("labelAbout"), copy, ink);
-    about->setText(tr("Lichii is an experimental open-source emulator for the Nintendo Switch 2, "
-                      "based on Eglantine and Eden.\n\nThis software should not be used to play "
-                      "games you have not legally obtained."));
+    about->setText(tr("Chocolate Brownie is an independent Windows fork of Lichii by "
+                      "zortos293 and contributors, built on Eglantine, Eden, yuzu and Sudachi."
+                      "\n\nUse only games you have legally obtained."));
     layout->addWidget(about);
 
     auto* links = new QWidget(this);
@@ -223,11 +222,12 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
         QStringView icon;
     };
     const Link link_targets[] = {
-        {tr("Source Code"), QStringLiteral("https://github.com/zortos293/Eglantine"), u"github-logo"},
-        {tr("Report an Issue"), QStringLiteral("https://github.com/zortos293/Eglantine/issues"),
-         u"bug"},
-        {tr("Credits and License"),
-         QStringLiteral("https://github.com/zortos293/Eglantine#credits-and-license"), u"info"},
+        {tr("Chocolate Brownie source"),
+         QStringLiteral("https://github.com/KRISHBHADWAL/Sonic_Switch_2_Windows"), u"github-logo"},
+        {tr("Report an Issue"),
+         QStringLiteral("https://github.com/KRISHBHADWAL/Sonic_Switch_2_Windows/issues"), u"bug"},
+        {tr("Lichii credits and license"),
+         QStringLiteral("https://github.com/zortos293/Lichii#credits-and-license"), u"info"},
     };
     for (const auto& [text, url, icon] : link_targets) {
         if (!look.active && links_layout->count() > 0) {
@@ -238,7 +238,7 @@ AboutDialog::AboutDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     layout->addWidget(links);
 
     auto* liability = AboutLabel(this, QStringLiteral("labelLiability"), copy, ink);
-    liability->setText(tr("\"Nintendo Switch\" is a trademark of Nintendo. Lichii is not "
+    liability->setText(tr("\"Nintendo Switch\" is a trademark of Nintendo. Chocolate Brownie is not "
                           "affiliated with Nintendo in any way."));
     layout->addWidget(liability);
 

@@ -13,25 +13,11 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
 #include <QSysInfo>
-#include <QFile>
-#include <QDateTime>
-#include <QTemporaryFile>
-#include <QDir>
-#include <memory>
-#include <QDialog>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
-#include <QLabel>
-#include <QLineEdit>
-#include <QComboBox>
-#include <QTimer>
-#include <QScrollBar>
-#include <QPointer>
 #include <boost/algorithm/string/split.hpp>
 #include "common/fs/path_util.h"
 #include "common/settings.h"
@@ -147,13 +133,17 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDate>
+#include <QDateTime>
+#include <QDialog>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QStandardPaths>
+#include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -167,14 +157,18 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QPushButton>
 #include <QScreen>
+#include <QScrollBar>
 #include <QSet>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStatusBar>
+#include <QTemporaryFile>
 #include <QTextEdit>
+#include <QTimer>
 #include <QToolTip>
 #include <QVBoxLayout>
 #include <QWidgetAction>
@@ -2763,29 +2757,41 @@ void MainWindow::ConnectMenuEvents() {
         dialog->setWindowTitle(tr("Chocolate Brownie — Diagnostics"));
         dialog->resize(960, 620);
         auto* layout = new QVBoxLayout(dialog);
-        auto* notice = new QLabel(tr("Local log only. Review personal paths and game details before sharing."), dialog);
+        layout->setContentsMargins(20, 18, 20, 18);
+        layout->setSpacing(12);
+        auto* notice = new QLabel(
+            tr("Local log only. Review personal paths and game details before sharing."), dialog);
         notice->setWordWrap(true);
         layout->addWidget(notice);
         auto* controls = new QHBoxLayout;
         auto* search = new QLineEdit(dialog);
         search->setPlaceholderText(tr("Search log messages"));
+        search->setAccessibleName(tr("Search log messages"));
+        search->setClearButtonEnabled(true);
         auto* severity = new QComboBox(dialog);
+        severity->setAccessibleName(tr("Log level"));
         severity->addItems({tr("All levels"), QStringLiteral("Warning"), QStringLiteral("Error"),
                             QStringLiteral("Critical")});
         auto* refresh = new QPushButton(tr("Refresh"), dialog);
         auto* folder = new QPushButton(tr("Open log folder"), dialog);
-        controls->addWidget(search);
+        auto* live = new QCheckBox(tr("Auto-refresh"), dialog);
+        live->setChecked(true);
+        live->setToolTip(tr("Refresh the log every two seconds"));
+        controls->addWidget(search, 1);
         controls->addWidget(severity);
+        controls->addWidget(live);
         controls->addWidget(refresh);
         controls->addWidget(folder);
         layout->addLayout(controls);
         auto* status = new QLabel(dialog);
         status->setWordWrap(true);
-        layout->addWidget(status);
         auto* output = new QPlainTextEdit(dialog);
         output->setReadOnly(true);
+        output->setAccessibleName(tr("Log messages"));
+        output->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
         output->setLineWrapMode(QPlainTextEdit::NoWrap);
-        layout->addWidget(output);
+        layout->addWidget(output, 1);
+        layout->addWidget(status);
         const auto update = [search, severity, status, output] {
             constexpr qint64 max_bytes = 256 * 1024;
             const auto path = Common::Log::FilePath();
@@ -2819,6 +2825,9 @@ void MainWindow::ConnectMenuEvents() {
             const auto level = severity->currentIndex();
             const auto needle = search->text();
             for (const auto& line : lines) {
+                if (line.isEmpty()) {
+                    continue;
+                }
                 if (level != 0 && !line.contains(QStringLiteral("<") + severity->currentText() +
                                                   QStringLiteral(">")))
                     continue;
@@ -2843,13 +2852,21 @@ void MainWindow::ConnectMenuEvents() {
         connect(severity, &QComboBox::currentIndexChanged, dialog, update);
         connect(folder, &QPushButton::clicked, this, &MainWindow::OnOpenLogFolder);
         auto* timer = new QTimer(dialog);
+        timer->setInterval(2000);
         connect(timer, &QTimer::timeout, dialog, update);
-        timer->start(2000);
+        connect(live, &QCheckBox::toggled, dialog, [timer, update](bool enabled) {
+            if (enabled) {
+                update();
+                timer->start();
+            } else {
+                timer->stop();
+            }
+        });
+        timer->start();
         update();
         dialog->show();
     });
 #endif
-
 
     connect_menu(ui->action_Verify_installed_contents, &MainWindow::OnVerifyInstalledContents);
     connect_menu(ui->action_Firmware_From_Folder, &MainWindow::OnInstallFirmware);
@@ -3310,14 +3327,14 @@ bool MainWindow::LoadROM(const QString& filename, Service::AM::FrontendAppletPar
             reason = "memory";
             QMessageBox::critical(
                 this, tr("Not enough memory to start the game"),
-                tr("Lichii could not allocate the game's memory. Close other applications and "
+                tr("Could not allocate the game's memory. Close other applications and "
                    "check that your system has enough available memory and paging-file space, "
                    "then try again."));
             break;
         case Core::SystemResultStatus::ErrorKernelBusy:
-            QMessageBox::critical(this, tr("Restart Lichii to start a game"),
-                                  tr("The last game didn't close completely. Restart Lichii, then "
-                                     "start the game again."));
+            QMessageBox::critical(this, tr("Restart Chocolate Brownie to start a game"),
+                                  tr("The last game didn't close completely. Restart Chocolate "
+                                     "Brownie, then start the game again."));
             break;
         case Core::SystemResultStatus::ErrorGetLoader:
             LOG_CRITICAL(Frontend, "Failed to obtain loader for {}!", filename.toStdString());
@@ -8654,14 +8671,14 @@ void MainWindow::OnApplicationChanged(u64 program_id) {
 void MainWindow::UpdateWindowTitle(std::string_view title_name, std::string_view title_version,
                                    std::string_view gpu_vendor) {
     static const std::string build_id = std::string{Common::g_build_id};
-    static const std::string lichii_title =
-        Common::g_build_label[0] ? Common::g_build_label
-                                 : fmt::format("{} | {} | {}", Common::g_build_name,
+    static const std::string build_title =
+        Common::g_build_label[0] ? fmt::format("Chocolate Brownie | {}", Common::g_build_label)
+                                 : fmt::format("Chocolate Brownie | {} | {}",
                                                Common::g_build_version, Common::g_compiler_id);
 
     const auto override_title =
         fmt::format(fmt::runtime(std::string(Common::g_title_bar_format_idle)), build_id);
-    const auto window_title = override_title.empty() ? lichii_title : override_title;
+    const auto window_title = override_title.empty() ? build_title : override_title;
 
     if (title_name.empty()) {
         setWindowTitle(QString::fromStdString(window_title));
@@ -9349,7 +9366,7 @@ bool MainWindow::ConfirmClose() {
         [this] {
             // A SIGTERM or the end of the game can come before the card.
             return close_pending || QtCommon::emu_thread == nullptr ||
-                   ConfirmCard(this, tr("Close Lichii?"),
+                   ConfirmCard(this, tr("Close Chocolate Brownie?"),
                                tr("The game is still running. Any unsaved progress will be lost."),
                                tr("Close"), QStringLiteral("x"), &close_confirmation);
         },
@@ -9487,7 +9504,7 @@ bool MainWindow::ConfirmForceLockedExit() {
         return true;
 
     return ConfirmCard(this, tr("Exit anyway?"),
-                       tr("The running game asked Lichii not to exit. Any unsaved progress will "
+                       tr("The running game asked to stay open. Any unsaved progress will "
                           "be lost."),
                        tr("Exit anyway"), QStringLiteral("stop-fill"));
 }

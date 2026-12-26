@@ -131,6 +131,9 @@ public:
     [[nodiscard]] Lichii::LibraryPlatform CurrentPlatform() const {
         return platform;
     }
+    [[nodiscard]] bool HasActiveFilter() const {
+        return !filter_text.isEmpty() || platform != Lichii::LibraryPlatform::All;
+    }
     [[nodiscard]] Lichii::LibrarySort CurrentSort() const;
     QAbstractItemView* CurrentView() const {
         return m_currentView;

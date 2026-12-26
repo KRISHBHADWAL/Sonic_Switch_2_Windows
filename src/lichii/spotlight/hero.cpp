@@ -94,6 +94,8 @@ Hero::Hero(QWidget* parent)
       menu(new CircleButton(QStringLiteral("dots-three"), 44, this)),
       add(new PillButton(tr("Add game folder"), QStringLiteral("folder-open"),
                          PillButton::Kind::Accent, 44, this)),
+      clear_filters(new PillButton(tr("Clear filters"), QStringLiteral("x"),
+                                   PillButton::Kind::Control, 44, this)),
       grip(new BannerGrip(this)) {
     setObjectName(QStringLiteral("spotlightHero"));
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
@@ -138,6 +140,8 @@ Hero::Hero(QWidget* parent)
     });
     buttons_row->addWidget(menu);
     buttons_row->addWidget(add);
+    buttons_row->addWidget(clear_filters);
+    connect(clear_filters, &QAbstractButton::clicked, this, &Hero::ClearFiltersRequested);
     version->setFont(Font(14));
     version->setTextFormat(Qt::PlainText);
     version->setProperty("spotlightInk", QStringLiteral("soft"));
@@ -176,12 +180,13 @@ void Hero::SetGame(const QString& name, Lichii::LibraryPlatform console, u64 sec
     play->show();
     menu->show();
     add->hide();
+    clear_filters->hide();
     has_game = true;
     UpdateDetails();
     SetTitle(name);
 }
 
-void Hero::SetEmpty(bool has_library, bool filtered) {
+void Hero::SetEmpty(bool has_library, bool no_results, bool filtered) {
     online->SetProgramId(0);
     platform->hide();
     playtime->hide();
@@ -189,10 +194,11 @@ void Hero::SetEmpty(bool has_library, bool filtered) {
     play->hide();
     menu->hide();
     add->setVisible(!has_library);
+    clear_filters->setVisible(has_library && no_results && filtered);
     has_game = false;
     UpdateDetails();
     SetTitle(!has_library ? tr("Add your games")
-             : filtered   ? tr("No games found")
+             : no_results ? tr("No games found")
                           : tr("Select a game"));
 }
 
@@ -241,6 +247,7 @@ void Hero::SetFormFactor(BigPictureFormFactor factor, qreal next_scale) {
     play->SetTrailingGlyph(tv ? std::optional<ControllerGlyph>{ControllerGlyph::A} : std::nullopt);
     menu->SetDiameter(button_h);
     add->SetButtonHeight(button_h, action_px);
+    clear_filters->SetButtonHeight(button_h, action_px);
     buttons_row->setSpacing(tv ? qRound(15.0 * tv_scale) : 10);
 
     if (phone) {

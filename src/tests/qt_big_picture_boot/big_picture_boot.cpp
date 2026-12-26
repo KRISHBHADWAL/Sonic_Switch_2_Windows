@@ -8,6 +8,7 @@
 #include "lichii/spotlight/theme.h"
 
 #include <QFontInfo>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <QSignalSpy>
 #include <QTest>
@@ -18,7 +19,7 @@ using Spotlight::BigPictureBootOverlay;
 using namespace Spotlight::BootMotion;
 using Layer = TilePose::Layer;
 
-constexpr QRgb Night = qRgb(11, 12, 16);
+constexpr QRgb Night = qRgb(21, 17, 15);
 constexpr QRgb HomeColor = qRgb(20, 90, 60);
 const QSize Sizes[]{{1920, 1080}, {1194, 834}, {834, 1194}, {390, 844}};
 
@@ -90,6 +91,20 @@ private slots:
         QCOMPARE(QFontInfo(Spotlight::DisplayFont(100)).family(), QStringLiteral("Cal Sans"));
         QVERIFY(mark.load(QStringLiteral(LICHII_MARK_PATH)));
         QCOMPARE(mark.size(), QSize(1254, 1254));
+    }
+
+    void wordmarkFitsAndSettles() {
+        const auto& name = Spotlight::BrandName();
+        QCOMPARE(name, QStringLiteral("Chocolate Brownie"));
+        const QFontMetricsF metrics(Spotlight::DisplayFont(200));
+        for (const auto& size : Sizes) {
+            for (const int count : {0, 1, MaxTiles}) {
+                const Plan plan(HomeStage(size, count));
+                const auto rest = plan.Word(plan.Rested());
+                QVERIFY(metrics.horizontalAdvance(name) * rest.size / 200 < size.width() * 0.9);
+                QCOMPARE(plan.LetterShow(static_cast<int>(name.size()) - 1, plan.Rested()), 1.0);
+            }
+        }
     }
 
     void timing() {

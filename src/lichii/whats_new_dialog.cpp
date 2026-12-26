@@ -215,7 +215,7 @@ WhatsNewDialog::WhatsNewDialog(quint32 build, QDate build_date, bool include_pen
       current_label(build && releases.first().build == build ? std::move(build_label) : QString{}) {
     setObjectName(QStringLiteral("WhatsNewDialog"));
     const Spotlight::ToolsDialogLayout look(this);
-    setWindowTitle(look.active ? tr("What's new") : tr("What's new in Lichii"));
+    setWindowTitle(look.active ? tr("What's new") : tr("What's new upstream in Lichii"));
     SetIcon(look.active ? u"star" : u"newspaper", Spotlight::Color::Accent());
     if (look.active) {
         SetCardWidth(look.CardWidth(700, 1100, 700));

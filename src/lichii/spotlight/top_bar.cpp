@@ -779,11 +779,14 @@ TopBar::TopBar(GameListSearchField* search, QMenu* multiplayer, QMenu* add, QAct
     logo->setAttribute(Qt::WA_TransparentForMouseEvents);
     row->addWidget(logo);
 
-    wordmark = new QLabel(tr("Lichii"), this);
+    wordmark = new QLabel(BrandName(), this);
+    wordmark->setObjectName(QStringLiteral("brownieWordmark"));
+    wordmark->setAccessibleName(BrandName());
+    logo->setAccessibleName(BrandName());
     wordmark->setFont(DisplayFont(18));
     wordmark->setAttribute(Qt::WA_TransparentForMouseEvents);
     row->addWidget(wordmark);
-    row->addSpacing(21);
+    row->addSpacing(6);
 
     platforms->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     platforms->setAccessibleName(tr("Filter by console"));
@@ -888,7 +891,8 @@ void TopBar::SetFormFactor(BigPictureFormFactor factor, qreal next_scale) {
     logo->setFixedSize(logo_side, logo_side);
     logo->setPixmap(QIcon(QStringLiteral(":/img/lichii.ico"))
                         .pixmap({logo_side, logo_side}, devicePixelRatioF()));
-    wordmark->setFont(DisplayFont(tv ? qRound(27.0 * tv_scale) : tablet ? 20 : 18));
+    wordmark->setText(phone ? QStringLiteral("Chocolate\nBrownie") : BrandName());
+    wordmark->setFont(DisplayFont(tv ? qRound(27.0 * tv_scale) : tablet ? 20 : phone ? 13 : 18));
 
     const int ctrl_h = tv ? qRound(60.0 * tv_scale) : phone ? 38 : 40;
     const int action_px = tv ? qRound(21.0 * tv_scale) : bp ? 14 : 0;
@@ -975,6 +979,7 @@ void TopBar::UpdateResponsiveLayout(int width) {
         compact_row->setContentsMargins(side, 0, side, 8);
     }
 
+    wordmark->setVisible(!phone || width >= 360);
     const int live_wide_min =
         bp ? row->contentsMargins().left() + row->contentsMargins().right() +
                  logo->sizeHint().width() + wordmark->sizeHint().width() +

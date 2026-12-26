@@ -12,6 +12,7 @@
 #include <system_error>
 #include <vector>
 #include <QApplication>
+#include <QIcon>
 
 #include "common/fs/fs_paths.h"
 #include "common/fs/path_util.h"
@@ -164,7 +165,7 @@ static void PrintInformation(const std::string& text) {
     const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     if (out == nullptr || out == INVALID_HANDLE_VALUE || GetFileType(out) == FILE_TYPE_UNKNOWN) {
         if (!AttachConsole(ATTACH_PARENT_PROCESS) || !freopen("CONOUT$", "w", stdout)) {
-            MessageBoxW(nullptr, Common::UTF8ToUTF16W(text).c_str(), L"Lichii",
+            MessageBoxW(nullptr, Common::UTF8ToUTF16W(text).c_str(), L"Chocolate Brownie",
                         MB_OK | MB_ICONINFORMATION);
             return;
         }
@@ -339,6 +340,9 @@ int main(int argc, char* argv[]) {
     g_previous_qt_message_handler = qInstallMessageHandler(EndOnX11ConnectionLoss);
 #endif
     QApplication app(argc, argv);
+    // Keep the inherited application name for existing settings and profile paths.
+    QApplication::setApplicationDisplayName(Spotlight::BrandName());
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/img/lichii.ico")));
 
 #ifdef _WIN32
     OverrideWindowsFont();
@@ -373,7 +377,7 @@ int main(int argc, char* argv[]) {
         return app.exec();
     } catch (const std::exception& exception) {
         Spotlight::StartupPrompt::Notify(nullptr, Spotlight::StartupPrompt::Tone::Error,
-                                         QObject::tr("Lichii startup stopped"),
+                                         QObject::tr("Chocolate Brownie startup stopped"),
                                          QString::fromUtf8(exception.what()));
         return EXIT_FAILURE;
     }

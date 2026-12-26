@@ -165,7 +165,7 @@ public:
         auto* title_col = new QVBoxLayout;
         title_col->setContentsMargins(0, 0, 0, 0);
         title_col->setSpacing(1);
-        title = new QLabel(tr("Lichii"), panel);
+        title = new QLabel(BrandName(), panel);
         SetTextColor(title, Color::Text());
         subtitle = new QLabel(tr("Big Picture Menu"), panel);
         SetTextColor(subtitle, Color::TextMuted());
@@ -692,6 +692,12 @@ Launcher::Launcher(QMainWindow* window, GameList* games_, GameListPlaceholder* p
     connect(hero, &Hero::PlayRequested, games, &GameList::PlaySelected);
     connect(hero, &Hero::MenuRequested, games, &GameList::ShowSelectedGameMenu);
     connect(hero, &Hero::AddDirectoryRequested, games, &GameList::AddDirectory);
+    connect(hero, &Hero::ClearFiltersRequested, this, [this] {
+        games->SearchField()->clear();
+        CloseBigPictureSearch(true);
+        SetPlatform(Lichii::LibraryPlatform::All);
+        games->CurrentView()->setFocus(Qt::OtherFocusReason);
+    });
     connect(hero, &Hero::HeightDragged, this, &Launcher::SetBannerHeight);
     connect(hero, &Hero::HeightReset, this, [this] { SetBannerHeight(0); });
     connect(library, &LibraryHeader::SortChanged, games, &GameList::SetLibrarySort);
@@ -1048,6 +1054,11 @@ bool Launcher::IsBigPictureSearchOpen() const {
 }
 
 void Launcher::SyncBootDock() {
+    // The narrow header stacks the name. Crossfade to it instead of docking a single line.
+    if (form_factor == BigPictureFormFactor::Phone) {
+        boot_overlay->SetChromelessLanding(true);
+        return;
+    }
     const QRect mark_rect = top->BrandMarkRectIn(this);
     const QRect word_rect = top->BrandWordmarkRectIn(this);
     if (mark_rect.isValid() && word_rect.isValid()) {
@@ -1067,12 +1078,18 @@ BigPictureBootOverlay::Landing Launcher::BootLanding() {
         landing.shelf.push_back(games->ArtworkRect(game).translated(origin));
     }
 
-    QRegion arriving(top->BrandMarkRectIn(this));
-    arriving += top->BrandWordmarkRectIn(this);
+    QRegion arriving;
+    if (form_factor != BigPictureFormFactor::Phone) {
+        arriving += top->BrandMarkRectIn(this);
+        arriving += top->BrandWordmarkRectIn(this);
+    }
     if (library_available) {
         arriving += landing.shelf_area.toRect();
     }
     landing.empty = landing.home;
+    if (arriving.isEmpty()) {
+        return landing;
+    }
     QPainter painter(&landing.empty);
     render(&painter, arriving.boundingRect().topLeft(), arriving, RenderFlags{});
     const QRegion header = arriving & QRect(library->mapTo(this, QPoint()), library->size());
@@ -1225,7 +1242,8 @@ void Launcher::UpdateSelection(const QModelIndex& game, int count) {
         hero->SetGame(title, Lichii::PlatformOf(game), playtime.GetPlayTime(id), id,
                       game.data(GameListItemPath::VersionRole).toString());
     } else {
-        hero->SetEmpty(library_available, count == 0 && !games->IsPopulating());
+        hero->SetEmpty(library_available, count == 0 && !games->IsPopulating(),
+                       games->HasActiveFilter());
     }
 
     if (!big_picture && !UISettings::values.show_library_banner.GetValue()) {

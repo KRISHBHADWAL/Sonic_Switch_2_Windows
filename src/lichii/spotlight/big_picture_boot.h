@@ -24,7 +24,7 @@ inline constexpr int MaxTiles = 36;
 struct Stage {
     QSizeF size;
     int tiles = 0;
-    /// The lychee and the wordmark in Home's top bar. A null mark fades both out in place.
+    /// The mark and the wordmark in Home's top bar. A null mark fades both out in place.
     QRectF dock_mark;
     QPointF dock_word;
     double dock_word_size = 0;
@@ -73,9 +73,9 @@ public:
     /// How far things still are from their place in Home, from 1 to 0.
     double Travel(double t) const;
 
-    /// The whole library is in and the lychee has yet to crouch.
+    /// The whole library is in and the mark has yet to crouch.
     double Rested() const;
-    /// The library leaves the lychee.
+    /// The library leaves the mark.
     double Release() const {
         return release;
     }
@@ -143,7 +143,7 @@ public:
     void SetChromelessLanding(bool chromeless);
     void SetReducedMotion(bool reduced);
     /// Asked for once ahead of the boot to warm Home's caches, then right before the library leaves
-    /// the lychee, and again after a resize.
+    /// the mark, and again after a resize.
     void SetLandingSource(std::function<Landing()> source);
     void Start();
     void Stop();
@@ -181,7 +181,7 @@ private:
 
     std::vector<Mipmaps> tiles;
     Mipmaps mark;
-    /// The mark with a see-through skin, drawn over the tiles inside it.
+    /// The mark with a translucent top, drawn over the tiles inside it.
     Mipmaps glass;
     /// The visible part of the mark in its square image, from 0 to 1.
     QRectF mark_ink{0, 0, 1, 1};

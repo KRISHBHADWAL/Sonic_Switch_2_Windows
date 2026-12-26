@@ -7,6 +7,7 @@
 #include <QFont>
 #include <QIcon>
 #include <QPixmap>
+#include <QString>
 #include <QStringView>
 
 class QPainter;
@@ -14,6 +15,11 @@ class QPainter;
 // Design tokens and assets of the Spotlight launcher (Paper: Lichii Launcher Redesign, 02 · Spotlight).
 // The painter and the stylesheet share these colors.
 namespace Spotlight {
+
+inline const QString& BrandName() {
+    static const QString name = QStringLiteral("Chocolate Brownie");
+    return name;
+}
 
 inline constexpr auto DarkTheme = "lichii";
 inline constexpr auto LightTheme = "lichii_light";
@@ -51,36 +57,36 @@ inline QColor BlendOver(const QColor& foreground, const QColor& background) {
                   (foreground.green() * alpha + background.green() * inverse + 127) / 255,
                   (foreground.blue() * alpha + background.blue() * inverse + 127) / 255);
 }
-inline QColor Window() { return Surface(0x0b0c10, 0xf6f4f8); }
-inline QColor WindowBottom() { return Surface(0x0d0e14, 0xf6f4f8); }
-inline QColor Scrim() { return Surface(0x090a10, 0xf6f4f8); }
-inline QColor Panel() { return Surface(0x12131a, 0xfdfbfe); }
-inline QColor PanelDeep() { return Surface(0x0f1016, 0xefecf3); }
-inline QColor DialogSolid() { return Surface(0x15161e, 0xfdfbfe); }
-inline QColor Dialog() { return WithAlpha(Surface(0x141620, 0xfdfbfe), IsLight() ? 0xff : 0xf2); }
-inline QColor MenuSurface() { return Surface(0x181a24, 0xfdfbfe); }
+inline QColor Window() { return Surface(0x15110f, 0xfaf6ef); }
+inline QColor WindowBottom() { return Surface(0x1d1512, 0xf6efe5); }
+inline QColor Scrim() { return Surface(0x120e0c, 0xfaf6ef); }
+inline QColor Panel() { return Surface(0x221b18, 0xfffdf9); }
+inline QColor PanelDeep() { return Surface(0x1c1613, 0xf1e8dc); }
+inline QColor DialogSolid() { return Surface(0x271f1a, 0xfffdf9); }
+inline QColor Dialog() { return WithAlpha(Surface(0x271f1a, 0xfffdf9), IsLight() ? 0xff : 0xf2); }
+inline QColor MenuSurface() { return Surface(0x30251f, 0xfffdf9); }
 inline QColor MenuPanel() { return WithAlpha(MenuSurface(), 0xfa); }
 inline QColor Popover() { return Dialog(); }
-inline QColor Menu() { return WithAlpha(Surface(0x0e0f14, 0xfdfbfe), 0xf0); }
-inline QColor Text() { return Pick(0xffffff, 0x211d29); }
+inline QColor Menu() { return WithAlpha(Surface(0x1d1613, 0xfffdf9), 0xf0); }
+inline QColor Text() { return Pick(0xfff8ef, 0x2c1c14); }
 inline QColor Ink(int dark_alpha, int light_alpha = -1) {
     return WithAlpha(Text(), IsLight() && light_alpha >= 0 ? light_alpha : dark_alpha);
 }
 /// Text ink, made stronger as the background tone lifts the surfaces so it stays readable.
 QColor TextInk(int dark_alpha, int light_alpha);
-inline QColor MenuInk() { return Pick(0xf2f3f7, 0x211d29); }
+inline QColor MenuInk() { return Pick(0xfff5e9, 0x2c1c14); }
 inline QColor TextSoft() { return TextInk(0xb8, 0xd4); }
-inline QColor TextSecondary() { return TextInk(0x9e, 0xbf); }
-inline QColor TextMuted() { return TextInk(0x8c, 0xa3); }
-inline QColor TextFaint() { return TextInk(0x73, 0x91); }
+inline QColor TextSecondary() { return TextInk(0xb0, 0xc5); }
+inline QColor TextMuted() { return TextInk(0xa2, 0xb5); }
+inline QColor TextFaint() { return TextInk(0x8a, 0xa0); }
 inline QColor TextDisabled() { return Ink(0x5c, 0x70); }
-inline QColor InverseInk() { return Pick(0x191a22, 0xffffff); }
-inline QColor InverseHover() { return Pick(0xf2f3f7, 0x3c3547); }
+inline QColor InverseInk() { return Pick(0x28190f, 0xffffff); }
+inline QColor InverseHover() { return Pick(0xfff5e9, 0x4b3224); }
 inline QColor SwitchKnob() { return QColor(0xff, 0xff, 0xff); }
-inline QColor Accent() { return Pick(0xff6b95, 0xa61e53); }
+inline QColor Accent() { return Pick(0xffb970, 0x8a4218); }
 inline QColor AccentSoft() { return WithAlpha(Accent(), 0x24); }
-inline QColor AccentLight() { return Pick(0xff8fae, 0x97234c); }
-inline QColor OnAccent() { return Pick(0x2a0a14, 0xffffff); }
+inline QColor AccentLight() { return Pick(0xffd49a, 0x743510); }
+inline QColor OnAccent() { return Pick(0x30190b, 0xffffff); }
 inline QColor RowHover() { return Ink(0x1a); }
 inline QColor Control() { return Ink(0x1f, 0x13); }
 inline QColor ControlHover() { return Ink(0x2e, 0x25); }
@@ -96,10 +102,10 @@ inline QColor Success() { return Pick(0x7ee2a8, 0x176c46); }
 inline QColor Warning() { return Pick(0xffd37a, 0x795307); }
 inline QColor Info() { return Pick(0x8fb5ff, 0x2858a7); }
 inline QColor Purple() { return Pick(0xc9b3ff, 0x673da3); }
-inline QColor SettingsTop() { return Surface(0x0f1420, 0xf3eef8); }
-inline QColor SettingsBottom() { return Surface(0x171619, 0xf9f6fa); }
-inline QColor SettingsSidebar() { return Surface(0x202125, 0xefebf2); }
-inline QColor SettingsSidebarBottom() { return Surface(0x1e1b1f, 0xe9e4ef); }
+inline QColor SettingsTop() { return Surface(0x1c1513, 0xf7eee3); }
+inline QColor SettingsBottom() { return Surface(0x221a16, 0xfffaf4); }
+inline QColor SettingsSidebar() { return Surface(0x302620, 0xeee3d5); }
+inline QColor SettingsSidebarBottom() { return Surface(0x2a201b, 0xe9dbcc); }
 inline QColor Destructive() { return Pick(0xff8fae, 0x9a2543); }
 inline QColor DestructiveText() { return Pick(0xffc2d2, 0x85213c); }
 inline QColor WarningText() { return Pick(0xffe7b3, 0x644708); }
@@ -110,9 +116,9 @@ inline QColor ControllerSlider() { return Pick(0x444756, 0xc1b8ca); }
 inline QColor ControllerSliderArrow() { return Pick(0x0f1016, 0x2f2739); }
 inline QColor CloseHover() { return Pick(0xe5484d, 0xa62c35); }
 inline QColor OnClose() { return QColor(0xff, 0xff, 0xff); }
-inline QColor Hud() { return WithAlpha(Surface(0x08090d, 0xfdfbfe), IsLight() ? 0xee : 0xb8); }
+inline QColor Hud() { return WithAlpha(Surface(0x100c0a, 0xfffdf9), IsLight() ? 0xee : 0xb8); }
 inline QColor HudSolid() {
-    return WithAlpha(Surface(0x08090d, 0xfdfbfe), IsLight() ? 0xf5 : 0xdb);
+    return WithAlpha(Surface(0x100c0a, 0xfffdf9), IsLight() ? 0xf5 : 0xdb);
 }
 inline QColor DialogScrim() { return QColor(0x07, 0x08, 0x0b, IsLight() ? 0x66 : 0xb8); }
 inline QColor Shadow() { return QColor(0, 0, 0, IsLight() ? 0x40 : 0x73); }
@@ -124,9 +130,9 @@ QColor FriendAvatar(quint64 seed);
 } // namespace Color
 
 // Surface levels, back to front, as Paper stacks them:
-//   Window          #0b0c10  the window and page backgrounds
-//   PanelDeep       #0f1016  side bars and footers
-//   Panel           #12131a  raised panels, tooltips
+//   Window          #15110f  the window and page backgrounds
+//   PanelDeep       #1c1613  side bars and footers
+//   Panel           #221b18  raised panels, tooltips
 //   FillFaint + StrokeSubtle  cards and group boxes (5% white, 8% stroke)
 //   Fill            8% white  controls, icon tiles, rows
 //   Control + Stroke 12% white, 18% stroke: outlined controls (combo boxes, secondary buttons)

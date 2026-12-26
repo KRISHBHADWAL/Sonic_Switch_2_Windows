@@ -42,6 +42,10 @@ QLabel:disabled {
     color: @textDisabled@;
 }
 
+QLabel#brownieWordmark {
+    color: @accentLight@;
+}
+
 QLabel[spotlightInk="soft"] {
     color: @textSoft@;
 }
@@ -73,7 +77,8 @@ QToolButton[spotlightView="true"]:hover {
 }
 
 QToolButton[spotlightView="true"]:checked {
-    background: @controlHover@;
+    background: @accentSoft@;
+    border-color: @accentCustomStroke@;
 }
 
 QToolButton[spotlightView="true"]:focus {

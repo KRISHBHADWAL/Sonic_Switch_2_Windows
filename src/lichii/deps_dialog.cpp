@@ -21,6 +21,7 @@
 #include "dep_hashes.h"
 #include "lichii/deps_dialog.h"
 #include "lichii/spotlight/theme.h"
+#include "lichii/spotlight/widgets.h"
 #include "lichii/tools_dialog_layout.h"
 
 namespace {
@@ -118,7 +119,7 @@ public:
 } // namespace
 
 DepsDialog::DepsDialog(QWidget* parent) : Spotlight::Dialog(parent) {
-    setWindowTitle(tr("Lichii Dependencies"));
+    setWindowTitle(tr("Dependencies"));
     const Spotlight::ToolsDialogLayout look(this);
     SetCardWidth(look.CardWidth(509));
 
@@ -126,7 +127,7 @@ DepsDialog::DepsDialog(QWidget* parent) : Spotlight::Dialog(parent) {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(14);
 
-    const QString description = tr("The projects that make Lichii possible");
+    const QString description = tr("The projects behind Chocolate Brownie");
     if (look.active) {
         SetIcon(u"package", Spotlight::Color::Accent());
         SetSubtitle(description);
@@ -134,13 +135,12 @@ DepsDialog::DepsDialog(QWidget* parent) : Spotlight::Dialog(parent) {
         auto* intro = new QHBoxLayout;
         intro->setSpacing(12);
         auto* logo = new QLabel(this);
-        logo->setPixmap(QIcon::fromTheme(QStringLiteral("io.github.zortos293.lichii"),
-                                         QIcon(QStringLiteral(":/icons/default/256x256/lichii.png")))
+        logo->setPixmap(QIcon(QStringLiteral(":/icons/default/256x256/lichii.png"))
                             .pixmap(42));
         intro->addWidget(logo);
         auto* subtitle = new QLabel(description, this);
         subtitle->setFont(Spotlight::Font(13, 400));
-        subtitle->setStyleSheet(QStringLiteral("color: rgba(255, 255, 255, 158);"));
+        Spotlight::SetTextColor(subtitle, Spotlight::Color::TextSecondary());
         intro->addWidget(subtitle, 1);
         layout->addLayout(intro);
     }
