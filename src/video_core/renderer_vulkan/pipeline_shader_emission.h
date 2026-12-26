@@ -9,8 +9,22 @@
 #include "common/assert.h"
 #include "common/logging.h"
 #include "shader_recompiler/backend/spirv/emit_spirv.h"
+#include "shader_recompiler/exception.h"
+#include "video_core/nx2_refused_shaders.h"
 
 namespace Vulkan {
+
+/// Ocarina programs that hang NVIDIA's Linux driver when their accesses are routed differently (#619)
+[[nodiscard]] constexpr bool HangsOnRoutes(u64 shader_hash) noexcept {
+    return shader_hash == 0xf98012dc9a4465ffULL || shader_hash == 0xe78efceda31f97a8ULL;
+}
+
+/// Keeps the programs of HangsOnRoutes off the storage buffer array, before their info is copied
+inline void KeepKnownRouting(Shader::IR::Program& program, u64 shader_hash) {
+    if (HangsOnRoutes(shader_hash)) {
+        program.info.storage_buffer_array = false;
+    }
+}
 
 inline std::vector<u32> EmitPipelineShader(const Shader::Profile& profile,
                                            const Shader::RuntimeInfo& runtime_info,
@@ -20,16 +34,20 @@ inline std::vector<u32> EmitPipelineShader(const Shader::Profile& profile,
                                            bool* used_reference = nullptr) {
     Shader::Profile routed_profile;
     const Shader::Profile* used{&profile};
-    const bool hangs_on_routes{shader_hash == 0xf98012dc9a4465ffULL ||
-                               shader_hash == 0xe78efceda31f97a8ULL};
     if (profile.select_global_memory_buffer && program.stage == Shader::Stage::Compute &&
-        !hangs_on_routes) {
+        !HangsOnRoutes(shader_hash)) {
         routed_profile = profile;
         routed_profile.route_single_candidates = true;
         used = &routed_profile;
     }
-    std::vector<u32> code{
-        Shader::Backend::SPIRV::EmitSPIRV(*used, runtime_info, program, binding)};
+    std::vector<u32> code;
+    try {
+        code = Shader::Backend::SPIRV::EmitSPIRV(*used, runtime_info, program, binding);
+    } catch (const Shader::Exception& exception) {
+        VideoCore::Nx2RefusedShaders::Get().Note(
+            {.shader_hash = shader_hash, .stage = program.stage}, exception.what());
+        throw;
+    }
     const bool replaced{!reference.empty() && !std::ranges::equal(code, reference)};
     if (used_reference) {
         *used_reference = replaced;

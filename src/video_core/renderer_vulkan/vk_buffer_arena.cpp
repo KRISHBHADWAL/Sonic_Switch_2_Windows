@@ -152,11 +152,12 @@ BufferArena::~BufferArena() {
              "immediate buffer side paths; {} buffer side records outside the arena (must be 0)",
              played_records, plays, direct_records, immediates.load(std::memory_order_relaxed),
              outside_records.load(std::memory_order_relaxed));
-    if (unlend_seen) {
+    if (unlend_seen || clock.OutOfOrderMaps() != 0) {
         LOG_INFO(Render_Vulkan,
                  "Buffer arena clock: must be 0: {} stamps taken on GPURender outside a lent call, "
-                 "{} collected batches whose stamp moved before the post",
-                 unowned_stamps, moved_collects);
+                 "{} collected batches whose stamp moved before the post, {} batches mapped out of "
+                 "order",
+                 unowned_stamps, moved_collects, clock.OutOfOrderMaps());
     }
 }
 
@@ -164,7 +165,7 @@ template <typename Body, typename E>
 void BufferArena::Submit(Op op, const Body& body, std::span<const E> array) {
     if (enabled) {
         if (collecting != nullptr) {
-            if (collecting->Empty()) {
+            if (collecting->Records() == 0) {
                 collect_stamp = clock.Now();
             }
             collecting->Push(static_cast<u16>(op), body, array);
@@ -335,6 +336,31 @@ std::optional<u64> BufferArena::TickOf(u64 stamp) const noexcept {
     return clock.TickOf(stamp);
 }
 
+void BufferArena::WaitForWrite(u64 stamp) {
+    if (stamp == 0 || IsFree(stamp)) {
+        return;
+    }
+    if (collecting != nullptr) {
+        collecting->WaitForWrite(stamp);
+        return;
+    }
+    const ImmediateScope immediate{*this};
+    scheduler.JoinRecorders();
+    if (!TickOf(stamp)) {
+        // Written with no arena command since: named here, so that later lookups find it complete.
+        NoteStamp();
+        clock.Map(scheduler.CurrentTick());
+    }
+    PlayWriteWait(stamp);
+}
+
+void BufferArena::PlayWriteWait(u64 stamp) {
+    if (stamp != 0) {
+        // Not mapped: recorded without the arena since the last map, in this tick or before it.
+        scheduler.Wait(TickOf(stamp).value_or(scheduler.CurrentTick()));
+    }
+}
+
 void BufferArena::Play() {
     if (pending == this) {
         pending = nullptr;
@@ -351,6 +377,7 @@ void BufferArena::Play() {
 
 void BufferArena::PlayCollected(const VideoCommon::CommandArena& commands, u64 stamp,
                                 u32 ensure_vertex_mask) {
+    PlayWriteWait(commands.WriteWait());
     clock.Map(stamp, scheduler.CurrentTick());
     std::optional<VertexReads> deferred_reads;
     if (!commands.Empty()) {
